@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bootstrap demo</title>
+    <link href="./wwwroot/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="./wwwroot/css/bootstrap-icons.min.css">
+    <script src="./wwwroot/js/jquery-4.0.0.min.js"></script>
+    <script src="./wwwroot/js/script.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="px-3 py-2 text-bg-primary border-bottom">
+        <div class="container">
+          <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-lg-start">
+            <a class="d-flex align-items-center my-2 my-lg-0 me-lg-auto text-white text-decoration-none"> 
+              <i class="bi bi-bootstrap fw-bold fs-5 pe-2"></i>
+            </a>
+            <nav >
+            <ul class="nav col-12 col-lg-auto my-2 justify-content-center my-md-0 text-small">
+              <li><a class="nav-link text-white" href="#"> <i class="bi bi-house fw-bold fs-5 pe-2"></i>Home</a></li>
+              <li><a class="nav-link text-white" href="#"> 
+                  <i class="bi bi-box-arrow-in-left fw-bold fs-5 pe-2"></i>Login
+                </a></li>
+            </ul>
+            </nav>
+          </div>
+        </div>
+      </div>
+    </header>
+    <div class="container-fluid">
+      <div class="row">
+        <aside class="col-8 col-sm-6 col-md-3 col-lg-3 col-xl-2 d-none d-lg-block show"
+        style="position: fixed; top: 0;bottom: 0;left: 0;border-right: 1px solid var(--bs-border-color-translucent); margin-top:70px; padding: 15px 0 0;z-index: 999; overflow-y: auto;">
+        <div class="px-3">
+          <nav>
+          <ul class="nav nav-pills flex-column mb-auto">            
+            <li class="nav-item">
+              <a class="nav-link active" href="index.html" onclick="document.getElementById('lightbulb').src='./wwwroot/img/bulboff.gif'">
+              <i class="bi bi-house fw-bold fs-5 pe-2"></i>
+              Inicio</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="productos.html" onclick="document.getElementById('lightbulb').src='./wwwroot/img/bulboff.gif'">
+              <i class="bi bi-grid fw-bold fs-5 pe-2"></i>
+              Productos</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link"  href="personas.html" onclick="document.getElementById('lightbulb').src='./wwwroot/img/bulbon.gif'">
+              <i class="bi bi-people fw-bold fs-5 pe-2"></i>
+              Personas</a>
+            </li>
+          </ul>
+        </nav>
+        </div>
+      </aside>
+
+      <main class="col-lg-9 col-xl-10 offset-lg-3 offset-xl-2">
+        <div class="row">
+          <div class="col-12 offset-sm-0 offset-lg-1 col-lg-10 offset-xl-2 col-xl-8 mt-5">
+            <div class="display-5 pb-3">División de Sistemas</div>
+            <div class="display-6 text-muted pb-3">Ingeniería del Software</div>
+            <article id="article" class="text-center">
+              <figure>
+                <img id="lightbulb" class="img-fluid" src="./wwwroot/img/isc.png" style="max-height: 150px;">
+              </figure>
+            </article>
+
+            <hr class="my-4">
+
+            <div class="row g-4 mt-2">
+              <div class="col-12 col-md-6">
+                <div id="card-productos" class="card shadow-sm border-primary h-100">
+                  <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                      <div>
+                        <h5 class="card-title text-primary fw-bold">Microservicio Productos</h5>
+                        <h2 class="display-6 fw-bold mt-2" id="total-productos">Cargando...</h2>
+                        <p class="text-muted mb-0">Disponibilidad en puerto 5001</p>
+                      </div>
+                      <i class="bi bi-box-seam text-primary display-4"></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-12 col-md-6">
+                <div id="card-personas" class="card shadow-sm border-info h-100">
+                  <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                      <div>
+                        <h5 class="card-title text-info fw-bold">Microservicio Personas</h5>
+                        <h2 class="display-6 fw-bold mt-2" id="total-personas">Cargando...</h2>
+                        <p class="text-muted mb-0">Disponibilidad en puerto 5002</p>
+                      </div>
+                      <i class="bi bi-people text-info display-4"></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            </div>
+        </div>
+      </main>
+      </div>
+    </div>
+
+    <script src="./wwwroot/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+      $(document).ready(function() {
+          // 1. Consultar Microservicio de Productos (Puerto 5001)
+          $.ajax({
+              url: 'http://localhost:5001/api/productos',
+              type: 'GET',
+              success: function(data) {
+                  $('#total-productos').html(`<span class="text-success"><i class="bi bi-check-circle-fill me-2"></i>${data.length} Activos</span>`);
+                  $('#card-productos').removeClass('border-primary').addClass('border-success');
+              },
+              error: function() {
+                  $('#total-productos').html('<span class="text-danger"><i class="bi bi-x-circle-fill me-2"></i>Inactivo</span>');
+                  $('#card-productos').removeClass('border-primary').addClass('border-danger');
+              }
+          });
+
+          // 2. Consultar Microservicio de Personas (Puerto 5002)
+          $.ajax({
+              url: 'http://localhost:5002/api/personas',
+              type: 'GET',
+              success: function(data) {
+                  $('#total-personas').html(`<span class="text-success"><i class="bi bi-check-circle-fill me-2"></i>${data.length} Activos</span>`);
+                  $('#card-personas').removeClass('border-info').addClass('border-success');
+              },
+              error: function() {
+                  $('#total-personas').html('<span class="text-danger"><i class="bi bi-x-circle-fill me-2"></i>Inactivo</span>');
+                  $('#card-personas').removeClass('border-info').addClass('border-danger');
+              }
+          });
+      });
+    </script>
+  </body>
+</html>
