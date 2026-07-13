@@ -1,4 +1,4 @@
-const URL_PRODUCTOS = 'http://localhost:9215/api/productos';
+const URL_PRODUCTOS = 'http://localhost:5001/api/productos';
 
 function limpiar() {
     $('#productos').html("");

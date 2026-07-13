@@ -1,4 +1,4 @@
-const URL_PERSONAS = 'http://localhost:9115/api/personas';
+const URL_PERSONAS = 'http://localhost:5002/api/personas';
 
 function limpiar() {
     $('#personas').html("");

@@ -9,8 +9,8 @@ CORS(app)
 def conectar_db():
     return psycopg2.connect(
         host="localhost",
-        user="rubi",
-        password="rubi#2004",  
+        user="adri",
+        password="1234",  
         database="db_personas"
     )
 
@@ -49,4 +49,4 @@ def manejar_personas():
             return jsonify({"error": str(e)}), 500
 
 if __name__ == '__main__':
-    app.run(port=9115, debug=True)
+    app.run(port=5002, debug=True)
