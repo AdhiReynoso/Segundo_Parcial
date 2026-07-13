@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inversiones RUAD</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        :root {
+            --tinta: #14273e;      /* azul tinta del encabezado */
+            --oro: #c99416;        /* acento dorado TESVG */
+            --papel: #f2f4f7;      /* fondo general */
+        }
+        body { background-color: var(--papel); }
+        h1, h2, h3, h4, h5, h6, .navbar-brand { font-family: 'Archivo', sans-serif; }
+        .navbar-tesvg { background-color: var(--tinta); }
+        .texto-oro { color: var(--oro) !important; }
+        .btn-oro { background-color: var(--oro); color: #fff; font-weight: 700; }
+        .btn-oro:hover { background-color: #a87b0f; color: #fff; }
+        .banda-consolidado { border-left: 6px solid var(--oro); }
+        .num { font-variant-numeric: tabular-nums; font-family: 'Courier New', monospace; font-weight: 700; }
+        .fila-sugerencia { cursor: default; }
+        .card { border: none; box-shadow: 0 2px 10px rgba(20, 39, 62, .08); }
+        .nav-link.active { color: var(--oro) !important; font-weight: 700; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-tesvg sticky-top shadow">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="#"><span class="texto-oro">Inversion</span> TESVG</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center">
+                    <li class="nav-item"><a class="nav-link active menu-link" href="#" data-target="#vista-resumen">Mis Portafolios</a></li>
+                    <li class="nav-item"><a class="nav-link menu-link" href="#" data-target="#vista-cotizador">Cotizador</a></li>
+                    <li class="nav-item"><a class="nav-link menu-link" href="#" data-target="#vista-operaciones">Comprar / Vender</a></li>
+                    <li class="nav-item ms-lg-3">
+                        <span class="badge {% if fuente_precios == 'Sin conexión' %}bg-danger{% else %}bg-success{% endif %}" title="Fuente de los precios en vivo">
+                            ● {{ fuente_precios }}
+                        </span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-3" id="live-alert-placeholder"></div>
+
+    <div class="container my-4">
+
+        <!-- ================= MIS PORTAFOLIOS ================= -->
+        <div id="vista-resumen" class="seccion-app">
+
+            <div class="card banda-consolidado mb-4">
+                <div class="card-body d-flex justify-content-between align-items-center flex-wrap">
+                    <div>
+                        <div class="text-uppercase small text-secondary fw-bold">Resultado consolidado</div>
+                        <div class="text-muted small">Suma del rendimiento de todos tus portafolios</div>
+                    </div>
+                    <span class="num fs-3 {% if ganancia_consolidada >= 0 %}text-success{% else %}text-danger{% endif %}">
+                        {% if ganancia_consolidada >= 0 %}+${{ '%.2f'|format(ganancia_consolidada) }}{% else %}-${{ '%.2f'|format(-ganancia_consolidada) }}{% endif %} USD
+                    </span>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h4 class="mb-0 fw-bold" style="color: var(--tinta);">Mis Portafolios</h4>
+                <form id="form-nuevo-portafolio" class="d-flex gap-2">
+                    <input type="text" name="nombre" class="form-control form-control-sm" placeholder="Nombre del nuevo portafolio" required>
+                    <button type="submit" class="btn btn-sm btn-oro text-nowrap">+ Crear</button>
+                </form>
+            </div>
+
+            {% if portafolios %}
+            <div class="row">
+                {% for p in portafolios %}
+                <div class="col-12 mb-4">
+                    <div class="card">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                            <h5 class="mb-0 fw-bold" style="color: var(--tinta);">{{ p.nombre }}</h5>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span class="badge px-2 py-2 num bg-light text-dark border" title="Rendimiento de las posiciones que aún conservas">
+                                    En cartera: <span class="{% if p.ganancia_cartera >= 0 %}text-success{% else %}text-danger{% endif %}">{% if p.ganancia_cartera >= 0 %}+${{ '%.2f'|format(p.ganancia_cartera) }}{% else %}-${{ '%.2f'|format(-p.ganancia_cartera) }}{% endif %}</span>
+                                </span>
+                                <span class="badge px-2 py-2 num bg-light text-dark border" title="Ganancia o pérdida ya realizada por tus ventas">
+                                    Vendido: <span class="{% if p.ganancia_realizada >= 0 %}text-success{% else %}text-danger{% endif %}">{% if p.ganancia_realizada >= 0 %}+${{ '%.2f'|format(p.ganancia_realizada) }}{% else %}-${{ '%.2f'|format(-p.ganancia_realizada) }}{% endif %}</span>
+                                </span>
+                                <span class="badge px-3 py-2 fs-6 num {% if p.ganancia_total >= 0 %}bg-success{% else %}bg-danger{% endif %}" title="Total: cartera + ventas">
+                                    {% if p.ganancia_total >= 0 %}+${{ '%.2f'|format(p.ganancia_total) }}{% else %}-${{ '%.2f'|format(-p.ganancia_total) }}{% endif %} USD
+                                </span>
+                                <button class="btn btn-sm btn-outline-danger btn-eliminar-portafolio" data-id="{{ p.id }}" data-nombre="{{ p.nombre }}">✕ Eliminar</button>
+                            </div>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="px-3 pt-3 pb-1 small fw-bold text-uppercase text-secondary">🛒 Compras — Posiciones actuales</div>
+                            {% if p.activos %}
+                            <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0 text-center">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Activo</th>
+                                        <th>Títulos totales</th>
+                                        <th>Compra promedio</th>
+                                        <th>Precio de mercado</th>
+                                        <th>Rendimiento neto</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for ac in p.activos %}
+                                    <tr>
+                                        <td><span class="badge" style="background-color: var(--tinta);">{{ ac.simbolo }}</span></td>
+                                        <td class="num">{{ ac.cantidad }}</td>
+                                        <td class="num">${{ ac.precio_compra }}</td>
+                                        <td class="num">${{ ac.precio_actual }}</td>
+                                        <td class="num {% if ac.ganancia >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                            {% if ac.ganancia >= 0 %}+${{ '%.2f'|format(ac.ganancia) }}{% else %}-${{ '%.2f'|format(-ac.ganancia) }}{% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                            </div>
+                            {% else %}
+                            <p class="text-center text-muted py-3 mb-0 small">Sin posiciones. Cotiza un símbolo y registra tu primera compra.</p>
+                            {% endif %}
+
+                            <div class="px-3 pt-3 pb-1 small fw-bold text-uppercase text-secondary border-top">💰 Ventas — Ganancia o pérdida realizada</div>
+                            {% if p.ventas %}
+                            <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0 text-center">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Activo</th>
+                                        <th>Títulos vendidos</th>
+                                        <th>Compra promedio</th>
+                                        <th>Precio de venta</th>
+                                        <th>Ganancia / Pérdida</th>
+                                        <th>Fecha</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for v in p.ventas %}
+                                    <tr>
+                                        <td><span class="badge" style="background-color: var(--tinta);">{{ v.simbolo }}</span></td>
+                                        <td class="num">{{ v.cantidad }}</td>
+                                        <td class="num">${{ v.precio_compra }}</td>
+                                        <td class="num">${{ v.precio_venta }}</td>
+                                        <td class="num {% if v.ganancia >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                            {% if v.ganancia >= 0 %}+${{ '%.2f'|format(v.ganancia) }}{% else %}-${{ '%.2f'|format(-v.ganancia) }}{% endif %}
+                                        </td>
+                                        <td class="text-muted small">{{ v.fecha }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                            </div>
+                            {% else %}
+                            <p class="text-center text-muted py-3 mb-0 small">Aún no has vendido acciones en este portafolio.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="card"><div class="card-body text-center text-muted py-5">
+                Aún no tienes portafolios. Crea el primero con el botón <strong>+ Crear</strong>.
+            </div></div>
+            {% endif %}
+        </div>
+
+        <!-- ================= COTIZADOR POR SÍMBOLO ================= -->
+        <div id="vista-cotizador" class="seccion-app d-none">
+            <div class="row justify-content-center">
+                <div class="col-12 col-lg-9">
+                    <div class="card">
+                        <div class="card-header text-white text-center py-3" style="background-color: var(--tinta);">
+                            <h5 class="mb-0 fw-bold">Cotizador de acciones <span class="texto-oro">en vivo</span></h5>
+                            <div class="small text-white-50">Escribe un símbolo y te mostramos los similares con su precio de MarketData</div>
+                        </div>
+                        <div class="card-body p-4 bg-white">
+                            <div class="input-group input-group-lg mb-2 shadow-sm">
+                                <span class="input-group-text bg-light num">$</span>
+                                <input type="text" id="buscador-simbolo" class="form-control text-uppercase" placeholder="Ej: AA, TS, MSFT..." autocomplete="off">
+                                <button class="btn btn-oro px-4" id="btn-cotizar">Cotizar</button>
+                            </div>
+                            <div class="form-text mb-3" id="estado-busqueda">Las sugerencias aparecen automáticamente mientras escribes.</div>
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0 text-center align-middle d-none" id="tabla-sugerencias">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Símbolo</th>
+                                            <th>Empresa</th>
+                                            <th>Precio de oferta (Ask)</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= COMPRAR / VENDER ================= -->
+        <div id="vista-operaciones" class="seccion-app d-none">
+            <div class="row justify-content-center">
+                <div class="col-12 col-md-7 col-lg-6">
+                    <div class="card">
+                        <div class="card-header text-white py-3 text-center" style="background-color: var(--tinta);">
+                            <h6 class="mb-0 fw-bold">Registrar compra o venta</h6>
+                        </div>
+                        <div class="card-body p-4">
+                            <form id="form-nueva-transaccion">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold">Portafolio</label>
+                                    <select name="portafolio_id" class="form-select" required>
+                                        {% for p in portafolios %}
+                                        <option value="{{ p.id }}">{{ p.nombre }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold">Símbolo del activo</label>
+                                    <input type="text" name="simbolo" id="input_transaccion_simbolo" class="form-control text-uppercase" placeholder="Ej: AAPL" list="lista-sugerencias-simbolos" required autocomplete="off">
+                                    <datalist id="lista-sugerencias-simbolos">
+                                        {% for symbol in simbolos %}
+                                        <option value="{{ symbol }}">
+                                        {% endfor %}
+                                    </datalist>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold">Tipo de operación</label>
+                                    <select name="tipo_operacion" id="select_tipo_operacion" class="form-select">
+                                        <option value="COMPRA">Comprar</option>
+                                        <option value="VENTA">Vender</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold">Cantidad (títulos)</label>
+                                    <input type="number" step="any" name="cantidad" id="input_cantidad" class="form-control" min="0.0001" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold" id="label_precio">Precio unitario en vivo ($)</label>
+                                    <input type="number" step="any" name="precio_operacion" id="input_precio" class="form-control num bg-light" readonly placeholder="Se llena automáticamente" required>
+                                    <div class="form-text" id="ayuda-precio">Precio de oferta (Ask) tomado directo de MarketData al escribir el símbolo.</div>
+                                </div>
+                                <button type="submit" class="btn btn-oro w-100 py-2">Confirmar transacción</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        $(document).ready(function() {
+
+            // ---------- Navegación entre secciones ----------
+            $('.menu-link').on('click', function(e) {
+                e.preventDefault();
+                $('.menu-link').removeClass('active');
+                $(this).addClass('active');
+                $('.seccion-app').addClass('d-none');
+                $($(this).data('target')).removeClass('d-none');
+            });
+
+            function irASeccion(target) {
+                $('.menu-link[data-target="' + target + '"]').trigger('click');
+            }
+
+            function lanzarAlerta(mensaje, tipo) {
+                const html = `<div class="alert alert-${tipo} alert-dismissible fade show text-center shadow-sm" role="alert">
+                                ${mensaje}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                              </div>`;
+                $('#live-alert-placeholder').html(html);
+            }
+
+            // ---------- COTIZADOR: búsqueda por símbolo con sugerencias en vivo ----------
+            let temporizadorBusqueda = null;
+
+            function buscarSimbolo() {
+                const q = $('#buscador-simbolo').val().trim().toUpperCase();
+                const $tabla = $('#tabla-sugerencias');
+                const $estado = $('#estado-busqueda');
+
+                if (!q) {
+                    $tabla.addClass('d-none').find('tbody').empty();
+                    $estado.text('Las sugerencias aparecen automáticamente mientras escribes.');
+                    return;
+                }
+
+                $estado.text('Consultando MarketData...');
+
+                $.ajax({
+                    url: '/api/buscar_simbolo',
+                    method: 'GET',
+                    data: { q: q },
+                    success: function(res) {
+                        const $tbody = $tabla.find('tbody');
+                        $tbody.empty();
+
+                        res.resultados.forEach(function(item) {
+                            const fila = `<tr class="fila-sugerencia">
+                                <td><span class="badge" style="background-color: var(--tinta);">${item.simbolo}</span></td>
+                                <td class="text-secondary">${item.nombre}</td>
+                                <td class="num text-success">$${item.precio.toFixed(4)} USD</td>
+                                <td><button class="btn btn-sm btn-oro btn-operar" data-simbolo="${item.simbolo}">Operar</button></td>
+                            </tr>`;
+                            $tbody.append(fila);
+
+                            // Alimenta también el autocompletado del formulario de operaciones
+                            if ($(`#lista-sugerencias-simbolos option[value="${item.simbolo}"]`).length === 0) {
+                                $('#lista-sugerencias-simbolos').append(`<option value="${item.simbolo}">`);
+                            }
+                        });
+
+                        $tabla.removeClass('d-none');
+                        $estado.text(`${res.resultados.length} símbolo(s) similar(es) a "${q}" con precio en vivo · Fuente: ${res.fuente}`);
+                    },
+                    error: function(xhr) {
+                        $tabla.addClass('d-none').find('tbody').empty();
+                        const msg = xhr.responseJSON ? xhr.responseJSON.message : 'Error al consultar MarketData';
+                        $estado.text(msg);
+                    }
+                });
+            }
+
+            // Sugerencias automáticas al dejar de escribir (pausa de 600 ms:
+            // tecleando fluido solo se dispara UNA búsqueda, ahorrando créditos)
+            $('#buscador-simbolo').on('keyup', function(e) {
+                if (e.key === 'Enter') { clearTimeout(temporizadorBusqueda); buscarSimbolo(); return; }
+                clearTimeout(temporizadorBusqueda);
+                temporizadorBusqueda = setTimeout(buscarSimbolo, 600);
+            });
+
+            $('#btn-cotizar').on('click', buscarSimbolo);
+
+            // Botón "Operar": precarga símbolo y precio en el formulario y cambia de sección
+            $(document).on('click', '.btn-operar', function() {
+                $('#input_transaccion_simbolo').val($(this).data('simbolo'));
+                irASeccion('#vista-operaciones');
+                consultarPrecioEnVivo();
+                lanzarAlerta(`Símbolo <strong>${$(this).data('simbolo')}</strong> listo para operar al precio de mercado.`, 'info');
+            });
+
+            // ---------- OPERACIONES ----------
+            // El precio se consulta AUTOMÁTICAMENTE en MarketData al escribir el símbolo.
+            // COMPRA: el precio de mercado se llena solo y no es editable.
+            // VENTA: el VENDEDOR escribe el precio al que quiere vender (el de mercado
+            //        se muestra solo como referencia) para ver su ganancia o pérdida.
+            let temporizadorPrecio = null;
+
+            function esVenta() {
+                return $('#select_tipo_operacion').val() === 'VENTA';
+            }
+
+            function ajustarModoOperacion() {
+                if (esVenta()) {
+                    $('#input_precio').prop('readonly', false).removeClass('bg-light')
+                        .attr('placeholder', 'Escribe tu precio de venta').val('');
+                    $('#label_precio').text('Precio de venta ($) — lo decides tú');
+                    $('#ayuda-precio').removeClass('text-danger').text('Escribe el precio al que quieres vender. Abajo te muestro el de mercado como referencia.');
+                } else {
+                    $('#input_precio').prop('readonly', true).addClass('bg-light')
+                        .attr('placeholder', 'Se llena automáticamente').val('');
+                    $('#label_precio').text('Precio unitario en vivo ($)');
+                    $('#ayuda-precio').removeClass('text-danger').text('Precio de oferta (Ask) tomado directo de MarketData al escribir el símbolo.');
+                }
+                consultarPrecioEnVivo();
+            }
+
+            $('#select_tipo_operacion').on('change', ajustarModoOperacion);
+
+            function consultarPrecioEnVivo() {
+                const sym = $('#input_transaccion_simbolo').val().trim().toUpperCase();
+                const $ayuda = $('#ayuda-precio');
+
+                if (!sym) {
+                    if (!esVenta()) $('#input_precio').val('');
+                    return;
+                }
+
+                $ayuda.removeClass('text-danger').text('Consultando precio en MarketData...');
+
+                $.ajax({
+                    url: '/api/buscar_simbolo',
+                    method: 'GET',
+                    data: { q: sym },
+                    success: function(res) {
+                        const exacto = res.resultados.find(r => r.simbolo === sym);
+                        if (exacto) {
+                            if (esVenta()) {
+                                // Solo referencia: el vendedor escribe su propio precio
+                                $ayuda.removeClass('text-danger').text(`Precio de mercado de ${sym}: $${exacto.precio.toFixed(4)} USD (referencia) · Escribe tu precio de venta.`);
+                            } else {
+                                $('#input_precio').val(exacto.precio);
+                                $ayuda.removeClass('text-danger').text(`Precio en vivo de ${sym}: $${exacto.precio.toFixed(4)} USD · Fuente: ${res.fuente}`);
+                            }
+                        } else {
+                            if (!esVenta()) $('#input_precio').val('');
+                            $ayuda.addClass('text-danger').text(`"${sym}" no es un símbolo exacto. Sugerencias: ${res.resultados.map(r => r.simbolo).join(', ')}`);
+                        }
+                    },
+                    error: function(xhr) {
+                        if (!esVenta()) $('#input_precio').val('');
+                        const msg = xhr.responseJSON ? xhr.responseJSON.message : 'Error al consultar MarketData';
+                        $ayuda.addClass('text-danger').text(msg);
+                    }
+                });
+            }
+
+            $('#input_transaccion_simbolo').on('input', function() {
+                clearTimeout(temporizadorPrecio);
+                temporizadorPrecio = setTimeout(consultarPrecioEnVivo, 600);
+            });
+
+            // Guardar transacción
+            $('#form-nueva-transaccion').on('submit', function(e) {
+                e.preventDefault();
+                // El precio readonly no valida "required" en HTML5: verificamos a mano.
+                if (!$('#input_precio').val()) {
+                    if (esVenta()) {
+                        lanzarAlerta('Escribe el precio al que quieres vender.', 'warning');
+                    } else {
+                        lanzarAlerta('Espera a que cargue el precio en vivo de MarketData antes de confirmar.', 'warning');
+                    }
+                    return;
+                }
+                $.ajax({
+                    url: '/transaccion/guardar',
+                    method: 'POST',
+                    data: $(this).serialize(),
+                    success: function(res) {
+                        lanzarAlerta(res.message, 'success');
+                        setTimeout(function(){ location.reload(); }, 800);
+                    },
+                    error: function(xhr) {
+                        const msg = xhr.responseJSON ? xhr.responseJSON.message : 'Error al guardar';
+                        lanzarAlerta(msg, 'danger');
+                    }
+                });
+            });
+
+            // ---------- PORTAFOLIOS ----------
+            $('#form-nuevo-portafolio').on('submit', function(e) {
+                e.preventDefault();
+                $.ajax({
+                    url: '/portafolio/nuevo',
+                    method: 'POST',
+                    data: $(this).serialize(),
+                    success: function(res) {
+                        lanzarAlerta(res.message, 'success');
+                        setTimeout(function(){ location.reload(); }, 800);
+                    },
+                    error: function(xhr) {
+                        const msg = xhr.responseJSON ? xhr.responseJSON.message : 'No se pudo crear el portafolio';
+                        lanzarAlerta(msg, 'danger');
+                    }
+                });
+            });
+
+            $(document).on('click', '.btn-eliminar-portafolio', function() {
+                const id = $(this).data('id');
+                const nombre = $(this).data('nombre');
+                if (!confirm(`¿Eliminar el portafolio "${nombre}" y todas sus transacciones?`)) return;
+                $.ajax({
+                    url: '/portafolio/eliminar',
+                    method: 'POST',
+                    data: { portafolio_id: id },
+                    success: function(res) {
+                        lanzarAlerta(res.message, 'success');
+                        setTimeout(function(){ location.reload(); }, 800);
+                    },
+                    error: function(xhr) {
+                        const msg = xhr.responseJSON ? xhr.responseJSON.message : 'No se pudo eliminar';
+                        lanzarAlerta(msg, 'danger');
+                    }
+                });
+            });
+
+        });
+    </script>
+</body>
+</html>
